@@ -1,0 +1,51 @@
+2723 segments in 46 batches, 12 parallel
+  batch 7/46: +60 ok, 0 rejected
+  batch 9/46: +60 ok, 0 rejected
+  batch 10/46: +60 ok, 0 rejected
+  batch 1/46: +60 ok, 0 rejected
+  batch 11/46: +60 ok, 0 rejected
+  batch 4/46: +60 ok, 0 rejected
+  batch 8/46: +60 ok, 0 rejected
+  batch 5/46: +60 ok, 0 rejected
+  batch 6/46: +60 ok, 0 rejected
+  batch 3/46: +60 ok, 0 rejected
+  batch 12/46: +60 ok, 0 rejected
+  batch 2/46: +60 ok, 0 rejected
+  batch 14/46: +60 ok, 0 rejected
+  batch 19/46: +60 ok, 0 rejected
+  batch 13/46: +60 ok, 0 rejected
+  batch 15/46: +60 ok, 0 rejected
+  batch 20/46: +60 ok, 0 rejected
+  batch 16/46: +60 ok, 0 rejected
+  batch 18/46: +60 ok, 0 rejected
+  batch 21/46: +60 ok, 0 rejected
+  batch 28/46: +60 ok, 0 rejected
+  batch 25/46: +60 ok, 0 rejected
+  batch 17/46: +60 ok, 0 rejected
+  batch 23/46: +60 ok, 0 rejected
+  batch 26/46: +60 ok, 0 rejected
+  batch 22/46: +60 ok, 0 rejected
+  batch 24/46: +60 ok, 0 rejected
+  batch 32/46: +60 ok, 0 rejected
+  batch 27/46: +60 ok, 0 rejected
+  batch 29/46: +60 ok, 0 rejected
+  batch 34/46: +60 ok, 0 rejected
+  batch 35/46: +60 ok, 0 rejected
+  batch 38/46: +60 ok, 0 rejected
+  batch 36/46: +60 ok, 0 rejected
+  batch 31/46: +60 ok, 0 rejected
+  batch 37/46: +60 ok, 0 rejected
+  batch 33/46: +60 ok, 0 rejected
+  batch 39/46: +60 ok, 0 rejected
+  batch 30/46: +59 ok, 1 rejected
+  batch 41/46: +60 ok, 0 rejected
+  batch 46/46: +23 ok, 0 rejected
+  batch 40/46: +60 ok, 0 rejected
+  batch 43/46: +60 ok, 0 rejected
+  batch 44/46: +60 ok, 0 rejected
+  batch 42/46: +60 ok, 0 rejected
+  batch 45/46: +60 ok, 0 rejected
+
+translated 2722, rejected 1, failed 0
+dict.json now holds 3382 entries
+rejected entries -> i18n/rejected.json (re-run to retry them)

@@ -1,0 +1,9 @@
+467 units in 44 batches, 10 parallel
+  batch 3/44: +5 ok, 7 rejected
+  batch 5/44: +5 ok, 0 rejected
+  batch 9/44: +12 ok, 0 rejected
+  batch 10/44: +11 ok, 1 rejected
+  batch 6/44: +8 ok, 0 rejected
+  batch 2/44: +12 ok, 0 rejected
+  batch 7/44: +5 ok, 0 rejected
+  batch 11/44: +12 ok, 0 rejected

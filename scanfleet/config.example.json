@@ -1,0 +1,19 @@
+{
+  "base_url": "http://127.0.0.1:8787",
+  "username": "ARTEX",
+  "concurrency_limit": 2,
+  "timeout_seconds": 1800,
+  "plan_heartbeat_seconds": 600,
+  "company_name": "Group",
+  "round_prefix": "round",
+  "excel": {
+    "path": "assets.xlsx",
+    "sheet": null,
+    "domain_col": "domain",
+    "subdomain_col": "subdomain"
+  },
+  "description_template": "Scheduled assessment of {domain}",
+  "goal_template": "Assess {domain} and its {count} known subdomains. Report only exploitable findings, each with reproducible evidence. Stay strictly inside the listed scope.",
+  "create_delay_ms": 200,
+  "settle_timeout_sec": 90
+}
