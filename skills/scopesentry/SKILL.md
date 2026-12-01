@@ -1,7 +1,8 @@
 ---
-
-## name: scopesentry-mcp
-description: Manage the security scanning platform (projects, tasks, templates, assets, nodes) through ScopeSentry MCP. Use when the user mentions ScopeSentry, MCP, API Key, scan tasks, or asset queries.
+name: scopesentry
+description: "Manage the ScopeSentry ASM / security scanning platform (projects, scan tasks, templates, assets, nodes) through its MCP tools. Use when the user mentions ScopeSentry, scan tasks, scan templates, or querying/collecting assets (subdomains, ports, URLs) for a project or root domain."
+mcps: ScopeSentry
+---
 
 # ScopeSentry MCP Usage Guide
 

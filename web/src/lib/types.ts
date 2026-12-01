@@ -1285,6 +1285,52 @@ export type AssetInterceptKind =
 export type AssetInterceptAction = "block" | "allow";
 
 // 任务级资产拦截/允许规则的录入项（创建任务、任务详情编辑使用）。
+// Task test account as submitted (create / edit). Omitted field on edit = keep.
+export interface TaskCredentialInput {
+  label?: string;
+  target?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+  password?: string;
+  token?: string;
+  cookie?: string;
+  totp_secret?: string; // base32 seed or otpauth:// URI (Google Authenticator)
+  headers?: string;
+  mail_api?: string; // temp-mail REST API for this account's inbox (OTP)
+  notes?: string;
+}
+
+// Task test account as returned by the API (secrets masked).
+export interface TaskCredential {
+  id: string;
+  label?: string;
+  target?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+  mail_api?: string;
+  notes?: string;
+  origin: "operator" | "agent";
+  password_mask?: string;
+  token_mask?: string;
+  cookie_mask?: string;
+  totp_secret_mask?: string;
+  headers_mask?: string;
+  has_password: boolean;
+  has_token: boolean;
+  has_cookie: boolean;
+  has_totp_secret: boolean;
+  has_headers: boolean;
+  kinds: string[];
+  ts: string;
+}
+
+export interface TaskAccountSettings {
+  signup_mail_api: string; // temp-mail API template used to sign up new accounts
+  allow_signup: boolean;
+}
+
 export interface AssetInterceptRuleInput {
   action: AssetInterceptAction;
   kind: AssetInterceptKind;

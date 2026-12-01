@@ -295,6 +295,45 @@ CREATE TABLE IF NOT EXISTS task_constraints (
 );
 CREATE INDEX IF NOT EXISTS idx_task_constraints_exp ON task_constraints(exploration_id);
 
+-- task_credentials: operator-supplied test accounts for a task (login, email/phone,
+-- password, cookie, token, 2FA seed, per-account temp-mail API for OTP). Secret
+-- columns (password/token/cookie/totp_secret/headers) are AES-GCM ciphertext keyed
+-- from jwt.key. origin = 'operator' (entered in the UI) or 'agent' (registered by
+-- the worker through save_test_account).
+CREATE TABLE IF NOT EXISTS task_credentials (
+    id             BIGSERIAL PRIMARY KEY,
+    exploration_id BIGINT NOT NULL REFERENCES explorations(id) ON DELETE CASCADE,
+    label          TEXT NOT NULL DEFAULT '',
+    target         TEXT NOT NULL DEFAULT '',
+    username       TEXT NOT NULL DEFAULT '',
+    email          TEXT NOT NULL DEFAULT '',
+    phone          TEXT NOT NULL DEFAULT '',
+    password       TEXT NOT NULL DEFAULT '',
+    token          TEXT NOT NULL DEFAULT '',
+    cookie         TEXT NOT NULL DEFAULT '',
+    totp_secret    TEXT NOT NULL DEFAULT '',
+    headers        TEXT NOT NULL DEFAULT '',
+    mail_api       TEXT NOT NULL DEFAULT '',
+    notes          TEXT NOT NULL DEFAULT '',
+    origin         TEXT NOT NULL DEFAULT 'operator',
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_task_credentials_exp ON task_credentials(exploration_id);
+DROP TRIGGER IF EXISTS trg_task_credentials_upd ON task_credentials;
+CREATE TRIGGER trg_task_credentials_upd BEFORE UPDATE ON task_credentials
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- task_account_settings: per-task temp-mail API used to sign up NEW test accounts
+-- (e.g. https://mailbb.live/?action=restapi&address=example@mailbb.live — the worker
+-- may swap the local part for any name on the same mail domain).
+CREATE TABLE IF NOT EXISTS task_account_settings (
+    exploration_id  BIGINT PRIMARY KEY REFERENCES explorations(id) ON DELETE CASCADE,
+    signup_mail_api TEXT NOT NULL DEFAULT '',
+    allow_signup    BOOLEAN NOT NULL DEFAULT false,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS activity (
     id                 BIGSERIAL PRIMARY KEY,
     exploration_id     BIGINT NOT NULL REFERENCES explorations(id) ON DELETE CASCADE,

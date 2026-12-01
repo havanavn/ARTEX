@@ -49,6 +49,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { TablePagination } from "@/components/table-pagination";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { TaskTemplateControls } from "@/components/task-template-controls";
+import { cleanTestAccounts, TestAccountsEditor, testAccountHasIdentity } from "@/components/test-accounts-editor";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -129,9 +130,11 @@ import type {
   DeleteTaskResult,
   LLMProfile,
   Task,
+  TaskAccountSettings,
   TaskArchive,
   TaskArchiveState,
   TaskCategory,
+  TaskCredentialInput,
   TaskStatus,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -3060,6 +3063,21 @@ function CategoryManagementSheet({
   );
 }
 
+// DEFAULT_TASK_GOAL pre-fills the Target box of a new task (editable; {target}/{domain} are placeholders to replace).
+const DEFAULT_TASK_GOAL = `Perform deep, impact-driven security testing on {target} and every host under {domain}, prioritizing exploitable vulnerabilities and multi-step attack chains that demonstrate real business impact.
+
+Focus on:
+1. Chat Support & AI Chatbot: Investigate unauthenticated retrieval of customer records, PII leakage, conversation/session hijacking, identity verification bypass, token exposure, and attack chains from chatbot workflows to the application's APIs.
+2. IDOR/BOLA & Authorization Bypass: Prove unauthorized access to or modification of another account's records, orders, personal information, account settings, refunds, and other sensitive operations using only controlled test accounts. Gain admin access.
+3. Authentication & Business Logic: Test OTP/MFA bypass, account takeover, ownership verification of records, payment/refund logic, coupon abuse, and workflow manipulation with demonstrable impact.
+4. Sensitive Data Exposure: Identify confirmed disclosure of private customer information, transaction records, credentials, payment-related information, or other protected data.
+5. SQL Injection & RCE: Validate exploitable injection vulnerabilities through non-destructive proof of execution or controlled data access.
+6. SSRF & Arbitrary File Read: Demonstrate actual unauthorized internal-resource access with response content, or access to sensitive files using safe test artifacts.
+7. Stored XSS: Demonstrate persistent JavaScript execution in another controlled user or staff-facing session, including relevant privilege or data-access impact.
+8. Attack Chains: Correlate weaknesses across chat support, APIs, authentication, record management, and account workflows to establish a reproducible high-impact exploit path.
+
+Only report confirmed, reproducible vulnerabilities with verified security impact. Provide exact reproduction steps, request/response evidence, affected assets, authorization boundary crossed, and observed impact. Do not report speculative findings, endpoint reachability alone, missing headers, theoretical attack chains, or scanner-only alerts. Never access third-party customer data, execute destructive operations, or exceed program scope.`;
+
 function CreateTaskSheet({
   tasks,
   categories,
@@ -3075,7 +3093,7 @@ function CreateTaskSheet({
   const [name, setName] = React.useState("");
   const [categoryID, setCategoryID] = React.useState<number | undefined>(undefined);
   const [description, setDescription] = React.useState("");
-  const [goal, setGoal] = React.useState("");
+  const [goal, setGoal] = React.useState(DEFAULT_TASK_GOAL);
   const [selectedTemplateID, setSelectedTemplateID] = React.useState<number | null>(null);
   const [profiles, setProfiles] = React.useState<LLMProfile[]>([]);
   const [companies, setCompanies] = React.useState<Company[]>([]);
@@ -3088,6 +3106,11 @@ function CreateTaskSheet({
   const [seedFirstIntent, setSeedFirstIntent] = React.useState(false); // Send a seed intent at creation time so the worker starts right away without waiting for the first planner round;off by default, using the standard plan-then-execute flow
   const [coverageEnabled, setCoverageEnabled] = React.useState(true); // Asset coverage feature; on by default. Off = do not compute or show coverage, do not accumulate scope, hide scope tools (company association is unaffected)
   const [interceptRules, setInterceptRules] = React.useState<AssetInterceptRuleInput[]>([]); // Task-level asset intercept rules (only effective for this task, not written to the global table)
+  const [testAccounts, setTestAccounts] = React.useState<TaskCredentialInput[]>([]); // Test accounts handed to the worker (secrets encrypted at rest)
+  const [accountSettings, setAccountSettings] = React.useState<TaskAccountSettings>({
+    signup_mail_api: "",
+    allow_signup: false,
+  }); // Sign-up temp-mail API
   // Method 1 file upload: before creating the task, stage the files into drafts/<draftId>/uploads/, get the absolute path back and append it to the description.
   const [uploading, setUploading] = React.useState(false);
   const [uploadCount, setUploadCount] = React.useState(0);
@@ -3134,8 +3157,18 @@ function CreateTaskSheet({
       toast.error("Please fill in the description and target");
       return;
     }
+    if (/\{(target|domain)\}/.test(goal)) {
+      toast.error("Replace {target} and {domain} in the Target text with the real target first");
+      return;
+    }
     if (sourceTaskIDs.length > MAX_SOURCE_TASKS) {
       toast.error(`Link at most ${MAX_SOURCE_TASKS} source tasks`);
+      return;
+    }
+    const accounts = cleanTestAccounts(testAccounts);
+    const badAccount = accounts.findIndex((a) => !testAccountHasIdentity(a));
+    if (badAccount >= 0) {
+      toast.error(`Test account #${badAccount + 1} needs a username, email, phone, password, cookie, token or 2FA secret`);
       return;
     }
     setCreating(true);
@@ -3157,12 +3190,17 @@ function CreateTaskSheet({
         interceptRules: interceptRules
           .map((r) => ({ ...r, pattern: r.pattern.trim() }))
           .filter((r) => r.pattern !== ""),
+        credentials: accounts,
+        accountSettings: {
+          signup_mail_api: accountSettings.signup_mail_api.trim(),
+          allow_signup: accountSettings.allow_signup || accountSettings.signup_mail_api.trim() !== "",
+        },
       });
       toast.success("Task created");
       setName("");
       setCategoryID(undefined);
       setDescription("");
-      setGoal("");
+      setGoal(DEFAULT_TASK_GOAL);
       setSelectedTemplateID(null);
       setSourceTaskIDs([]);
       setCompanyIDs([]);
@@ -3172,6 +3210,8 @@ function CreateTaskSheet({
       setSeedFirstIntent(false);
       setCoverageEnabled(true);
       setInterceptRules([]);
+      setTestAccounts([]);
+      setAccountSettings({ signup_mail_api: "", allow_signup: false });
       setUploadCount(0);
       draftIdRef.current = "";
       setOpen(false);
@@ -3279,11 +3319,21 @@ function CreateTaskSheet({
               <Label htmlFor="goal">Target</Label>
               <Textarea
                 id="goal"
-                className="min-h-32"
+                className="min-h-64"
                 placeholder="What to achieve, for example: take over the admin backend, gain server access"
                 value={goal}
                 onChange={(e) => setGoal(e.target.value)}
               />
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-xs">
+                  Pre-filled default — replace {"{target}"} and {"{domain}"} with the real target before creating.
+                </span>
+                {goal !== DEFAULT_TASK_GOAL && (
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setGoal(DEFAULT_TASK_GOAL)}>
+                    Reset to default
+                  </Button>
+                )}
+              </div>
             </div>
             <Field>
               <FieldLabel htmlFor="source-tasks">Related tasks</FieldLabel>
@@ -3316,6 +3366,22 @@ function CreateTaskSheet({
               <AssetInterceptRulesEditor value={interceptRules} onChange={setInterceptRules} />
               <FieldDescription>
                 Applies to this task only and is not written into the global rules. Evaluation order: first match against the intercept rules (including global ones), and a hit forbids testing; if nothing matches and this task has allow rules configured, a target must match one of those allow rules to pass, otherwise testing is likewise not allowed; if no allow rule is configured, the whitelist is not enabled.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>Test accounts (optional)</FieldLabel>
+              <TestAccountsEditor
+                value={testAccounts}
+                onChange={setTestAccounts}
+                settings={accountSettings}
+                onSettingsChange={setAccountSettings}
+                idPrefix="create-acct"
+              />
+              <FieldDescription>
+                Accounts are handed to the worker for authenticated testing: cookie/token are used first, otherwise it
+                logs in with username/email/phone + password, reads OTP from the temp mail API, and generates 2FA codes
+                from the Google Authenticator secret. Secrets are encrypted at rest and never shown again in the UI; the
+                planner only sees which accounts exist.
               </FieldDescription>
             </Field>
             <Field>

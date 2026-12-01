@@ -80,12 +80,15 @@ import type {
   SSTask,
   Stats,
   Task,
+  TaskAccountSettings,
   TaskArchive,
   TaskArchivePage,
   TaskAssetMutation,
   TaskAssetScopeMutation,
   TaskCategory,
   TaskConstraint,
+  TaskCredential,
+  TaskCredentialInput,
   TaskGoal,
   TaskLLMResolutions,
   TaskNode,
@@ -260,6 +263,8 @@ export const api = {
     planHeartbeatSeconds?: number;
     coverageEnabled?: boolean;
     interceptRules?: AssetInterceptRuleInput[];
+    credentials?: TaskCredentialInput[];
+    accountSettings?: TaskAccountSettings;
   }) =>
     post<Task>("/tasks", {
       name: input.name ?? "",
@@ -274,7 +279,24 @@ export const api = {
       plan_heartbeat_seconds: input.planHeartbeatSeconds ?? 0, // 0 = 后端归一到默认 600(10min)
       coverage_enabled: input.coverageEnabled ?? true, // 默认开;false=关闭资产覆盖度功能
       intercept_rules: input.interceptRules ?? [], // 任务级资产拦截规则
+      credentials: input.credentials ?? [], // test accounts
+      account_settings: input.accountSettings ?? null, // sign-up temp-mail API
     }),
+  taskCredentials: (id: string) =>
+    get<{ credentials: TaskCredential[]; settings: TaskAccountSettings }>(
+      `/tasks/${encodeURIComponent(id)}/credentials`,
+    ).then((r) => ({
+      credentials: arr(r.credentials),
+      settings: r.settings ?? { signup_mail_api: "", allow_signup: false },
+    })),
+  addTaskCredential: (id: string, input: TaskCredentialInput) =>
+    post<{ id: string }>(`/tasks/${encodeURIComponent(id)}/credentials`, input),
+  updateTaskCredential: (id: string, cid: string, input: TaskCredentialInput) =>
+    patch<{ ok: boolean }>(`/tasks/${encodeURIComponent(id)}/credentials/${encodeURIComponent(cid)}`, input),
+  deleteTaskCredential: (id: string, cid: string) =>
+    del<{ ok: boolean }>(`/tasks/${encodeURIComponent(id)}/credentials/${encodeURIComponent(cid)}`),
+  updateTaskAccountSettings: (id: string, input: TaskAccountSettings) =>
+    put<{ ok: boolean }>(`/tasks/${encodeURIComponent(id)}/account-settings`, input),
   taskCategories: () => get<{ categories: TaskCategory[] }>("/task-categories").then((r) => arr(r.categories)),
   updateTask: (id: string, input: { name?: string; pinned?: boolean }) => patch<Task>(`/tasks/${id}`, input),
   renameTask: (id: string, name: string) => patch<Task>(`/tasks/${id}`, { name }),
